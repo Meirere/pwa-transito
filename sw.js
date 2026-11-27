@@ -1,4 +1,4 @@
-const CACHE_NAME = 'transito-cache-v19';
+const CACHE_NAME = 'transito-cache-v20';
 
 const urlsToCache = [
   './',
