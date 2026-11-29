@@ -136,6 +136,42 @@
   font-size: 12px;
 }
 
+footer .botao-sobre {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#sobreApp {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: 85vh;
+  padding: 20px;
+  border: 0;
+  border-radius: 12px;
+  overflow: auto;
+}
+
+#sobreApp::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#sobreApp p {
+  text-align: justify;
+}
+
+#sobreApp form button {
+  background-color: #092e61;
+  color: #fff;
+}
+    
   </style>
 </head>
 
@@ -439,6 +475,41 @@
   return new Option(texto, texto);
 });
 
+  const opcoesPetrolina = [
+  ["Afrânio", "216 CP"],
+  ["Cabrobó", "211 CP"],
+  ["Dormentes", "217 CP"],
+  ["Lagoa Grande", "215 CP"],
+  ["Orocó", "212 CP"],
+  ["Petrolina", "213 CP"],
+  ["Petrolina", "214 CP"],
+  ["Santa Maria da Boa Vista", "210 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+const opcoesSalgueiro = [
+  ["Belém de São Francisco", "188 CP"],
+  ["Carnaubeira da Penha", "191 CP"],
+  ["Cedro", "197 CP"],
+  ["Floresta", "187 CP"],
+  ["Inajá", "165 CP"],
+  ["Itacuruba", "192 CP"],
+  ["Jatobá", "190 CP"],
+  ["Mirandiba", "196 CP"],
+  ["Parnamirim", "194 CP"],
+  ["Petrolândia", "186 CP"],
+  ["Salgueiro", "193 CP"],
+  ["Serrita", "195 CP"],
+  ["Tacaratu", "189 CP"],
+  ["Terra Nova", "199 CP"],
+  ["Verdejante", "198 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
   const opcoesGaranhuns = [
   ["Águas Belas", "137 CP"],
   ["Angelim", "153 CP"],
@@ -482,7 +553,9 @@
     nazaredamata: opcoesNazareDaMata,
     ouricuri: opcoesOuricuri,
     palmares: opcoesPalmares,
-    afogadosdaingazeira: opcoesAfogadosDaIngazeira
+    afogadosdaingazeira: opcoesAfogadosDaIngazeira,
+    petrolina: opcoesPetrolina,
+    salgueiro: opcoesSalgueiro
 
   };
 
@@ -888,8 +961,12 @@ function ativarSalvamento(seletor = document) {
 
     if (campo.type === 'checkbox') {
       campo.checked = valorSalvo === 'true';
-    } else if (valorSalvo !== null) {
+        } else if (valorSalvo !== null) {
       campo.value = valorSalvo;
+
+      if (campo.id === 'unidadePericial') {
+        atualizarCircunscricoes();
+      }
     }
 
     const salvar = () => {
@@ -1233,7 +1310,38 @@ function obterRotulo(el) {
   return label ? label.innerText : el.id;
 }
 
-function gerarPDF() {
+const SUPABASE_URL = "https://zkbgjschdjnmbczlxqcw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_V3FoZmY217uhwXXEuMQ0-g_ghTi8Kh2";
+
+async function registrarGeracaoPDF(unidade) {
+  if (!unidade) return;
+
+  try {
+    const resposta = await fetch(
+      `${SUPABASE_URL}/rest/v1/pwa_geracoes_pdf`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          tipo_formulario: "TRANSITO",
+          unidade
+        })
+      }
+    );
+
+    if (!resposta.ok) {
+      console.warn("Registro de geração indisponível:", resposta.status);
+    }
+  } catch {
+    console.warn("Registro de geração indisponível.");
+  }
+}
+
+async function gerarPDF() {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
   let texto = 'PERÍCIA DE TRÂNSITO\n\n';
@@ -1306,7 +1414,18 @@ function gerarPDF() {
   );
 }
   const data = document.getElementById('data').value || 'sem_data';
-  doc.save(`pericia_transito_${data}.pdf`);
+    const unidade = document.getElementById("unidadePericial").value;
+
+  try {
+    await doc.save(`pericia_transito_${data}.pdf`, {
+      returnPromise: true
+    });
+  } catch {
+    alert("Não foi possível gerar o PDF.");
+    return;
+  }
+
+  void registrarGeracaoPDF(unidade);
 }
 
 function limparDados() {
@@ -1330,8 +1449,37 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <footer>
-  © CTP
+  © CTP ·
+  <button type="button" class="botao-sobre"
+    onclick="document.getElementById('sobreApp').showModal()">
+    Sobre o app
+  </button>
 </footer>
 
+<dialog id="sobreApp" aria-labelledby="tituloSobreApp">
+  <h2 id="tituloSobreApp">Sobre o app</h2>
+
+  <p>
+    O formulário digital de Perícia de Trânsito, desenvolvido pelo CTP,
+    auxilia peritos criminais no registro das informações coletadas no
+    local de sinistros de trânsito. O formulário funciona offline,
+    permite elaborar o croqui e gera um PDF com os dados preenchidos.
+  </p>
+
+  <p>
+    <strong>Estatísticas de uso</strong><br>
+    O CTP contabiliza quantos PDFs são gerados por unidade da Polícia
+    Científica e por tipo de formulário. Esses totais ajudam a decidir
+    quais melhorias priorizar. Para essa contagem, o CTP recebe apenas
+    a unidade e o tipo de formulário. O nome do perito, os dados da
+    perícia e o conteúdo do PDF não são enviados ao CTP nem analisados
+    para essa finalidade.
+  </p>
+
+  <form method="dialog">
+    <button type="submit" autofocus>Fechar</button>
+  </form>
+</dialog>
+  
 </body>
 </html>
