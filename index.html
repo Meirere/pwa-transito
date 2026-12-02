@@ -18,16 +18,16 @@
       color: #212529;
     }
     h2, .titulo-geral {
-      background: #dc3545;
+      background: #6c757d;
       color: white;
       padding: 10px;
       border-radius: 5px;
     }
-    .titulo-local { background: #495057; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-local { background: #6c757d; color: white; padding: 10px; border-radius: 5px; }
     .titulo-sinalizacao { background: #6c757d; color: white; padding: 10px; border-radius: 5px; }
     .titulo-envolvido { background: #072d64; color: white; padding: 10px; border-radius: 5px; }
     .titulo-veiculo { background: #158606; color: white; padding: 10px; border-radius: 5px; }
-    .titulo-vestigios { background: #dc3545; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-vestigios { background: #6c757d; color: white; padding: 10px; border-radius: 5px; }
     .titulo-informacoes { background: #6f42c1; color: white; padding: 10px; border-radius: 5px; }
     .titulo-fotografias { background: #343a40; color: white; padding: 10px; border-radius: 5px; }
     label { display: block; margin-top: 10px; font-weight: bold; }
@@ -69,7 +69,7 @@
     }
     button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
     .btn-gps { background: #198754; }
-    .btn-pdf { background: #dc3545; }
+    .btn-pdf { background: #eb0018; }
     .btn-limpar { background: #6c757d; }
     .btn-veiculos { background: #158606; }
     .btn-envolvidos { background: #072d64; }
@@ -135,7 +135,6 @@
   color: gray;
   font-size: 12px;
 }
-
 footer .botao-sobre {
   display: inline;
   width: auto;
@@ -171,13 +170,29 @@ footer .botao-sobre {
   background-color: #092e61;
   color: #fff;
 }
-    
+
   </style>
 </head>
 
 <body>
 <h2>Perícia de Trânsito</h2>
 <form id="form">
+
+    <label for="unidadePericial">Unidade da Polícia Científica</label>
+  <select id="unidadePericial">
+    <option value="">Selecione a unidade</option>
+    <option value="icpas">IC Sede – Recife</option>
+    <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
+    <option value="arcoverde">Arcoverde</option>
+    <option value="caruaru">Caruaru</option>
+    <option value="garanhuns">Garanhuns</option>
+    <option value="nazaredamata">Nazaré da Mata</option>
+    <option value="ouricuri">Ouricuri</option>
+    <option value="palmares">Palmares</option>
+    <option value="petrolina">Petrolina</option>
+    <option value="salgueiro">Salgueiro</option>
+  </select>
+
 
   <h3 class="titulo-geral">Dados Gerais</h3>
 
@@ -232,20 +247,7 @@ footer .botao-sobre {
   <label for="cidade">Cidade</label>
   <input type="text" id="cidade">
 
-  <label for="unidadePericial">Unidade da Polícia Científica</label>
-<select id="unidadePericial">
-  <option value="">Selecione a unidade</option>
-  <option value="icpas">IC Sede – Recife</option>
-  <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
-  <option value="arcoverde">Arcoverde</option>
-  <option value="caruaru">Caruaru</option>
-  <option value="garanhuns">Garanhuns</option>
-  <option value="nazaredamata">Nazaré da Mata</option>
-  <option value="ouricuri">Ouricuri</option>
-  <option value="palmares">Palmares</option>
-  <option value="petrolina">Petrolina</option>
-  <option value="salgueiro">Salgueiro</option>
-</select>
+  
 
 <label>Circunscrição</label>
 <select id="circunscricao">
@@ -1432,7 +1434,13 @@ function limparDados() {
   const confirmar = confirm('Tem certeza que deseja apagar todos os dados preenchidos?');
   if (!confirmar) return;
   fotoCroqui = null;
+  
+  const unidadeSalva = localStorage.getItem("unidadePericial");
   localStorage.clear();
+
+  if (unidadeSalva) {
+    localStorage.setItem("unidadePericial", unidadeSalva);
+  }
   alert('Dados apagados com sucesso.');
   location.reload();
 }
@@ -1480,6 +1488,6 @@ if ('serviceWorker' in navigator) {
     <button type="submit" autofocus>Fechar</button>
   </form>
 </dialog>
-  
+
 </body>
 </html>
