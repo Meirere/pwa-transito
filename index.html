@@ -1,286 +1,1493 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-br">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perícia de Trânsito</title>
 
-<title>Perícia em Local de Sinistro de Trânsito | CTP</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#dc3545">
+  <script src="jspdf.min.js"></script>
 
-<link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 10px;
+      background: #f8f9fa;
+      color: #212529;
+    }
+    h2, .titulo-geral {
+      background: #6c757d;
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+    }
+    .titulo-local { background: #6c757d; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-sinalizacao { background: #6c757d; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-envolvido { background: #072d64; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-veiculo { background: #158606; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-vestigios { background: #6c757d; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-informacoes { background: #6f42c1; color: white; padding: 10px; border-radius: 5px; }
+    .titulo-fotografias { background: #343a40; color: white; padding: 10px; border-radius: 5px; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+      background: white;
+    }
+    textarea { min-height: 80px; resize: vertical; }
 
-<meta name="theme-color" content="#0b3d91">
-<meta name="apple-mobile-web-app-capable" content="yes">
+    input[type="checkbox"] {
+      width: auto;
+      margin-right: 8px;
+      transform: scale(1.2);
+    }
+    #ladeamentoGrupo label {
+      font-weight: normal;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
 
+    button {
+      margin-top: 20px;
+      padding: 15px;
+      width: 100%;
+      color: white;
+      border: none;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+    }
+    button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+    .btn-gps { background: #198754; }
+    .btn-pdf { background: #eb0018; }
+    .btn-limpar { background: #6c757d; }
+    .btn-veiculos { background: #158606; }
+    .btn-envolvidos { background: #072d64; }
+    .bloco-dinamico {
+      margin-top: 15px;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fff;
+    }
 
-<style>
+    /* FOTO DO CROQUI */
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #111;
-  color: white;
-  font-family: Arial, sans-serif;
-  display: flex;
-  justify-content: center;
+.foto-croqui-container {
+  margin-top: 20px;
 }
 
-.container {
+.foto-croqui-preview {
+  display: none;
   width: 100%;
-  max-width: 620px;
-  padding: 20px;
-  box-sizing: border-box;
+  max-height: 420px;
+  object-fit: contain;
+  margin-top: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  background: white;
 }
 
-.capa {
-  width: 100%;
-  display: block;
-  border-radius: 18px;
-  margin-bottom: 26px;
-  box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+.acoes-foto-croqui {
+  display: none;
+  gap: 10px;
+  margin-top: 10px;
 }
 
-h1 {
-  font-size: 1.8rem;
-  line-height: 1.25;
+.acoes-foto-croqui button {
+  flex: 1;
+}
+
+.btn-foto-croqui {
+  background: #0d6efd;
+}
+
+.btn-refazer-foto {
+  background: #6c757d;
+}
+
+.btn-excluir-foto {
+  background: #dc3545;
+}
+    .linha-dupla {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .linha-dupla { grid-template-columns: 1fr; }
+    }
+
+
+  footer {
   text-align: center;
-  margin: 0 0 28px;
-}
-
-.bloco {
-  background: #1c1c1c;
-  border: 1px solid #333;
-  border-radius: 16px;
-  padding: 22px;
-  margin-bottom: 18px;
-}
-
-.bloco h2 {
-  color: #60a5fa;
-  font-size: 1.25rem;
-  margin: 0 0 16px;
-}
-
-.ementa {
-  margin: 0;
-  padding-left: 22px;
-  color: #ddd;
-  line-height: 1.7;
-  text-align: justify;
-}
-
-.info {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: #ddd;
-}
-
-.instrutor p {
-  text-align: justify;
-}
-
-.perfil-instrutor {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.foto-instrutor {
-  width: 76px;
-  height: 76px;
-  flex-shrink: 0;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.valor {
-  color: white;
-  font-size: 1.7rem;
-  font-weight: bold;
-}
-
-.pix {
-  font-weight: bold;
-  color: white;
-}
-
-.botao {
-  display: block;
-  width: 100%;
-  padding: 17px;
-  margin-top: 14px;
-  border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: white;
-  text-align: center;
-  font-size: 1.05rem;
-  font-weight: bold;
-  text-decoration: none;
-  box-sizing: border-box;
-  cursor: pointer;
-}
-.whatsapp {
-  background: linear-gradient(135deg, #25d366, #128c4a);
-}
-
-.voltar {
-  display: block;
-  text-align: center;
-  margin: 30px 0 10px;
-  color: #bbb;
-  text-decoration: none;
-}
-
-footer {
-  margin-top: 35px;
-  text-align: center;
-  color: #888;
+  margin-top: 30px;
+  color: gray;
   font-size: 12px;
 }
+footer .botao-sobre {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
-</style>
+#sobreApp {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: 85vh;
+  padding: 20px;
+  border: 0;
+  border-radius: 12px;
+  overflow: auto;
+}
+
+#sobreApp::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#sobreApp p {
+  text-align: justify;
+}
+
+#sobreApp form button {
+  background-color: #092e61;
+  color: #fff;
+}
+
+  </style>
 </head>
 
 <body>
+<h2>Perícia de Trânsito</h2>
+<form id="form">
 
-<div class="container">
+    <label for="unidadePericial">Unidade da Polícia Científica</label>
+  <select id="unidadePericial">
+    <option value="">Selecione a unidade</option>
+    <option value="icpas">IC Sede – Recife</option>
+    <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
+    <option value="arcoverde">Arcoverde</option>
+    <option value="caruaru">Caruaru</option>
+    <option value="garanhuns">Garanhuns</option>
+    <option value="nazaredamata">Nazaré da Mata</option>
+    <option value="ouricuri">Ouricuri</option>
+    <option value="palmares">Palmares</option>
+    <option value="petrolina">Petrolina</option>
+    <option value="salgueiro">Salgueiro</option>
+  </select>
 
-<img src="icon_aula_gravada.png"
-     alt="Curso de Perícia em Local de Sinistro de Trânsito"
-     class="capa">
 
-<h1>
-Perícia em Local de Sinistro de Trânsito
-</h1>
+  <h3 class="titulo-geral">Dados Gerais</h3>
 
-<div class="bloco">
+  <label for="data">Data do acionamento</label>
+  <input type="date" id="data">
 
-<h2>Ementa</h2>
+  <label for="ciods">Protocolo CIODS</label>
+  <input type="text" id="ciods">
 
-<ul class="ementa">
-  <li>Definições e conceitos fundamentais;</li>
+  <label for="autoridadeSolicitante">Autoridade solicitante</label>
+  <input type="text" id="autoridadeSolicitante">
 
-  <li>Legislação aplicada à perícia de trânsito;</li>
+  <label for="horaChamada">Hora da chamada</label>
+  <input type="time" id="horaChamada">
 
-  <li>Exame em pessoas;</li>
+  <label for="chegada">Hora da chegada</label>
+  <input type="time" id="chegada">
 
-  <li>
-    Exame em veículos — identificação, características, avarias, danos,
-    exames em lâmpadas e exames em pneus;
-  </li>
 
-  <li>Exame em sistemas de freios de veículos pesados;</li>
+  <label for="fim">Hora do fim</label>
+  <input type="time" id="fim">
 
-  <li>
-    Exame do local — características geométricas da via, sinalização,
-    pavimento, condições ambientais, vestígios e marcas no pavimento,
-    amarração cartesiana, amarração por triangulação e demais elementos
-    de interesse pericial;
-  </li>
+  <label for="mesmoDia">Finalizada no mesmo dia?</label>
+  <select id="mesmoDia">
+    <option value="">Selecione</option>
+    <option>Sim</option>
+    <option>Não</option>
+  </select>
 
-  <li>Dinâmica e reconstrução do sinistro;</li>
+  <label for="policia">Polícia responsável pelo isolamento/atendimento</label>
+  <select id="policia">
+    <option value="">Selecione</option>
+    <option>Polícia Militar</option>
+    <option>Polícia Civil</option>
+    <option>Polícia Rodoviária Federal</option>
+    <option>Guarda Municipal</option>
+    <option>Outro</option>
+    <option>Não informado</option>
+  </select>
 
-  <li>Elaboração do laudo pericial.</li>
-</ul>
+  <label for="cargo">Cargo/patente do responsável</label>
+  <input type="text" id="cargo">
 
-</div>
+  <label for="nomePolicial">Nome do responsável</label>
+  <input type="text" id="nomePolicial">
 
-<div class="bloco">
-  <h2>Sobre o instrutor</h2>
+  <label for="matricula">Matrícula</label>
+  <input type="text" id="matricula">
 
-  <div class="info instrutor">
-    <div class="perfil-instrutor">
-      <img src="foto_instrutor.jpeg"
-           alt="Meirere Lúcio Pereira"
-           class="foto-instrutor"
-           width="76"
-           height="76">
+  <h3 class="titulo-local">Local e Características da Via</h3>
 
-      <div>
-        <strong>Meirere Lucio Pereira</strong><br>
-        Perito criminal e professor de Física
-      </div>
-    </div>
+  <label for="cidade">Cidade</label>
+  <input type="text" id="cidade">
 
-    <p>
-      Licenciado em Física pela Universidade Federal Rural de Pernambuco (UFRPE)
-      e mestre em Ensino de Física pela Universidade Federal de Pernambuco (UFPE).
-      Atua na Polícia Científica de Pernambuco, com experiência em perícias de
-      sinistros de trânsito.
-    </p>
+  
 
-    <p>
-      Nas aulas gravadas, aborda as etapas da perícia de trânsito, do levantamento
-      de vestígios e do exame da via e dos veículos à análise da dinâmica do
-      sinistro e à elaboração do laudo pericial.
-    </p>
-  </div>
-</div>
-
-<div class="bloco">
-
-<h2>Investimento</h2>
-
-<div class="valor">
-R$ 499,00
-</div>
-
-</div>
-
-<div class="bloco">
-
-<h2>Forma de pagamento</h2>
-
-<div class="info">
-Pagamento via Pix. Na confirmação do Pix, o nome da recebedora será Priscyla A Rocha Barros Pereira.
-<br><br>
-Chave PIX:
-<br>
-<span class="pix">d2c1e3f1-56a6-4a5b-9417-98c862507cd6</span>
-</div>
-
-<button class="botao" onclick="copiarPix()">
-Copiar chave PIX
-</button>
-<a class="botao whatsapp"
-   href="https://wa.me/558198858573?text=Ol%C3%A1%21%20Estou%20enviando%20o%20comprovante%20de%20pagamento%20do%20curso%20Per%C3%ADcia%20em%20Local%20de%20Sinistro%20de%20Tr%C3%A2nsito."
-   target="_blank"
-   rel="noopener">
-Enviar comprovante pelo WhatsApp
-</a>
-
-</div>
-
-<a class="voltar" href="https://meirere.github.io/pwa-cursos/">
-← Voltar para Cursos
-</a>
-
-<footer>
-© 2026 CTP
-</footer>
-
-</div>
+<label>Circunscrição</label>
+<select id="circunscricao">
+  <option value="">Selecione</option>
+  <option value="Agrestina - 96 CP">96 CP - Agrestina</option>
+<option value="Altinho - 95 CP">95 CP - Altinho</option>
+<option value="Barra de Guabiraba - 102 CP">102 CP - Barra de Guabiraba</option>
+<option value="Belo Jardim - 104 CP">104 CP - Belo Jardim</option>
+<option value="Bezerros - 91 CP">91 CP - Bezerros</option>
+<option value="Bonito - 92 CP">92 CP - Bonito</option>
+<option value="Brejo da Madre de Deus - 107 CP">107 CP - Brejo da Madre de Deus</option>
+<option value="Cachoeirinha - 109 CP">109 CP - Cachoeirinha</option>
+<option value="Camocim de São Félix - 100 CP">100 CP - Camocim de São Félix</option>
+<option value="Caruaru - 3 DHA">3 DHA - Caruaru</option>
+<option value="Caruaru - 88 CP">88 CP - Caruaru</option>
+<option value="Caruaru - 89 CP">89 CP - Caruaru</option>
+<option value="Caruaru - 90 CP">90 CP - Caruaru</option>
+<option value="Cupira - 94 CP">94 CP - Cupira</option>
+<option value="Jataúba - 111 CP">111 CP - Jataúba</option>
+<option value="Lagoa dos Gatos - 99 CP">99 CP - Lagoa dos Gatos</option>
+<option value="Riacho das Almas - 98 CP">98 CP - Riacho das Almas</option>
+<option value="Sanharó - 110 CP">110 CP - Sanharó</option>
+<option value="Santa Cruz do Capibaribe - 128 CP">128 CP - Santa Cruz do Capibaribe</option>
+<option value="São Bento do Una - 106 CP">106 CP - São Bento do Una</option>
+<option value="São Caetano - 108 CP">108 CP - São Caetano</option>
+<option value="São Joaquim do Monte - 97 CP">97 CP - São Joaquim do Monte</option>
+<option value="Tacaimbó - 112 CP">112 CP - Tacaimbó</option>
+<option value="Taquaritinga do Norte - 130 CP">130 CP - Taquaritinga do Norte</option>
+<option value="Toritama - 129 CP">129 CP - Toritama</option>
+<option value="Vertentes - 131 CP">131 CP - Vertentes</option>
+</select>
 
 <script>
+  const seletorUnidadePericial = document.getElementById("unidadePericial");
+  const seletorCircunscricao = document.getElementById("circunscricao");
 
-function copiarPix() {
-  const chave = 'd2c1e3f1-56a6-4a5b-9417-98c862507cd6';
+  const opcoesCaruaru = Array.from(seletorCircunscricao.options)
+    .filter(opcao => opcao.value !== "");
 
-  navigator.clipboard.writeText(chave)
-    .then(() => {
-      alert('Chave PIX copiada!');
-    })
-    .catch(() => {
-      alert('Chave PIX: ' + chave);
-    });
+  const circunscricoesRecife = [
+    [1, "Rio Branco"],
+    [2, "Boa Vista"],
+    [3, "Joana Bezerra"],
+    [4, "Espinheiro"],
+    [5, "Casa Amarela"],
+    [6, "Cordeiro"],
+    [7, "Boa Viagem"],
+    [8, "Jordão"],
+    [9, "IPSEP"],
+    [10, "Ibura"],
+    [11, "Afogados"],
+    [12, "Jardim São Paulo"],
+    [13, "Mustardinha"],
+    [14, "Várzea"],
+    [15, "Alto do Pascoal"],
+    [16, "Água Fria"],
+    [17, "Vasco da Gama"],
+    [18, "Macaxeira"],
+    [19, "Prazeres"],
+    [20, "Jaboatão dos Guararapes"],
+    [21, "Moreno"],
+    [22, "Piedade"],
+    [23, "Cavaleiro"],
+    [24, "Varadouro"],
+    [25, "Peixinhos"],
+    [26, "Rio Doce"],
+    [27, "Abreu e Lima"],
+    [28, "Paulista"],
+    [29, "Igarassu"],
+    [30, "Itamaracá"],
+    [31, "Itapissuma"],
+    [32, "Engenho Maranguape"],
+    [33, "Cruz de Rebouças"],
+    [34, "Maria Farinha"],
+    [35, "Araçoiaba"],
+    [36, "Fernando de Noronha"],
+    [37, "Camaragibe"],
+    [38, "São Lourenço da Mata"],
+    [39, "Aldeia"],
+    [40, "Cabo de Santo Agostinho"],
+    [41, "Ponte dos Carvalhos"],
+    [42, "Ipojuca"],
+    [43, "Porto de Galinhas"]
+  ];
+
+  const opcoesRecife = [...circunscricoesRecife]
+  .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"))
+  .map(([numero, nome]) => new Option(
+    `${nome} - ${numero} CP`,
+    `${nome} - ${numero} CP`
+  ));
+
+  const opcoesArcoverde = [
+  ["Alagoinha", "113 CP"],
+  ["Arcoverde", "156 CP"],
+  ["Buíque", "157 CP"],
+  ["Custódia", "159 CP"],
+  ["Ibimirim", "161 CP"],
+  ["Itaíba", "160 CP"],
+  ["Manari", "166 CP"],
+  ["Pedra", "163 CP"],
+  ["Pesqueira", "105 CP"],
+  ["Poção", "114 CP"],
+  ["Sertânia", "158 CP"],
+  ["Tupanatinga", "162 CP"],
+  ["Venturosa", "164 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+  const opcoesAfogadosDaIngazeira = [
+  ["Afogados da Ingazeira", "167 CP"],
+  ["Betânia", "182 CP"],
+  ["Brejinho", "174 CP"],
+  ["Calumbi", "184 CP"],
+  ["Carnaíba", "180 CP"],
+  ["Flores", "179 CP"],
+  ["Iguaraci", "171 CP"],
+  ["Ingazeira", "176 CP"],
+  ["Itapetim", "170 CP"],
+  ["Quixaba", "185 CP"],
+  ["Santa Cruz da Baixa Verde", "183 CP"],
+  ["Santa Terezinha", "172 CP"],
+  ["São José do Belmonte", "178 CP"],
+  ["São José do Egito", "168 CP"],
+  ["Serra Talhada", "177 CP"],
+  ["Solidão", "175 CP"],
+  ["Tabira", "169 CP"],
+  ["Triunfo", "181 CP"],
+  ["Tuparetama", "173 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+  
+  const opcoesNazareDaMata = [
+  ["Aliança", "48 CP"],
+  ["Bom Jardim", "117 CP"],
+  ["Buenos Aires", "58 CP"],
+  ["Camutanga", "60 CP"],
+  ["Carpina", "45 CP"],
+  ["Casinhas", "124 CP"],
+  ["Condado", "53 CP"],
+  ["Cumaru", "119 CP"],
+  ["Feira Nova", "122 CP"],
+  ["Ferreiros", "59 CP"],
+  ["Frei Miguelinho", "132 CP"],
+  ["Goiana", "44 CP"],
+  ["Goiana", "8 DEAM"],
+  ["Goiana", "16 DPH"],
+  ["Goiana", "5 DPRN / DENARC"],
+  ["Goiana", "11ª Delegacia Seccional"],
+  ["Itambé", "49 CP"],
+  ["Itaquitinga", "55 CP"],
+  ["João Alfredo", "120 CP"],
+  ["Lagoa do Carro", "56 CP"],
+  ["Lagoa do Itaenga", "54 CP"],
+  ["Limoeiro", "115 CP"],
+  ["Limoeiro", "16ª Delegacia Seccional"],
+  ["Macaparana", "52 CP"],
+  ["Machados", "125 CP"],
+  ["Nazaré da Mata", "50 CP"],
+  ["Orobó", "121 CP"],
+  ["Passira", "118 CP"],
+  ["Paudalho", "47 CP"],
+  ["Salgadinho", "127 CP"],
+  ["Santa Maria do Cambucá", "133 CP"],
+  ["São Vicente Ferrer", "123 CP"],
+  ["Surubim", "116 CP"],
+  ["Surubim", "7 DEAM"],
+  ["Timbaúba", "46 CP"],
+  ["Tracunhaém", "57 CP"],
+  ["Vertente do Lério", "126 CP"],
+  ["Vicência", "51 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+  const opcoesOuricuri = [
+  ["Araripina", "200 CP"],
+  ["Bodocó", "203 CP"],
+  ["Exu", "202 CP"],
+  ["Granito", "209 CP"],
+  ["Ipubi", "204 CP"],
+  ["Moreilândia", "208 CP"],
+  ["Ouricuri", "201 CP"],
+  ["Santa Cruz", "207 CP"],
+  ["Santa Filomena", "206 CP"],
+  ["Trindade", "205 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+  const opcoesPalmares = [
+  ["Água Preta", "75 CP"],
+  ["Amaraji", "66 CP"],
+  ["Barreiros", "72 CP"],
+  ["Belém de Maria", "86 CP"],
+  ["Catende", "74 CP"],
+  ["Chã de Alegria", "69 CP"],
+  ["Chã Grande", "67 CP"],
+  ["Cortês", "84 CP"],
+  ["Escada", "63 CP"],
+  ["Gameleira", "76 CP"],
+  ["Glória do Goitá", "64 CP"],
+  ["Gravatá", "62 CP"],
+  ["Jaqueira", "85 CP"],
+  ["Joaquim Nabuco", "80 CP"],
+  ["Maraial", "81 CP"],
+  ["Palmares", "70 CP"],
+  ["Pombos", "65 CP"],
+  ["Primavera", "68 CP"],
+  ["Quipapá", "77 CP"],
+  ["Ribeirão", "71 CP"],
+  ["Rio Formoso", "78 CP"],
+  ["São Benedito do Sul", "87 CP"],
+  ["São José da Coroa Grande", "82 CP"],
+  ["Sirinhaém", "73 CP"],
+  ["Tamandaré", "79 CP"],
+  ["Vitória de Santo Antão", "61 CP"],
+  ["Xexéu", "83 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+  const opcoesPetrolina = [
+  ["Afrânio", "216 CP"],
+  ["Cabrobó", "211 CP"],
+  ["Dormentes", "217 CP"],
+  ["Lagoa Grande", "215 CP"],
+  ["Orocó", "212 CP"],
+  ["Petrolina", "213 CP"],
+  ["Petrolina", "214 CP"],
+  ["Santa Maria da Boa Vista", "210 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+const opcoesSalgueiro = [
+  ["Belém de São Francisco", "188 CP"],
+  ["Carnaubeira da Penha", "191 CP"],
+  ["Cedro", "197 CP"],
+  ["Floresta", "187 CP"],
+  ["Inajá", "165 CP"],
+  ["Itacuruba", "192 CP"],
+  ["Jatobá", "190 CP"],
+  ["Mirandiba", "196 CP"],
+  ["Parnamirim", "194 CP"],
+  ["Petrolândia", "186 CP"],
+  ["Salgueiro", "193 CP"],
+  ["Serrita", "195 CP"],
+  ["Tacaratu", "189 CP"],
+  ["Terra Nova", "199 CP"],
+  ["Verdejante", "198 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+  const opcoesGaranhuns = [
+  ["Águas Belas", "137 CP"],
+  ["Angelim", "153 CP"],
+  ["Bom Conselho", "136 CP"],
+  ["Brejão", "154 CP"],
+  ["Caetés", "140 CP"],
+  ["Calçado", "148 CP"],
+  ["Canhotinho", "139 CP"],
+  ["Capoeiras", "142 CP"],
+  ["Correntes", "144 CP"],
+  ["Garanhuns", "134 CP"],
+  ["Garanhuns", "135 CP"],
+  ["Garanhuns", "22 DPH"],
+  ["Garanhuns", "8 DPRN"],
+  ["Garanhuns", "9 DEAM"],
+  ["Iati", "143 CP"],
+  ["Ibirajuba", "103 CP"],
+  ["Jucati", "151 CP"],
+  ["Jupi", "147 CP"],
+  ["Jurema", "146 CP"],
+  ["Lagoa do Ouro", "149 CP"],
+  ["Lajedo", "138 CP"],
+  ["Palmeirina", "152 CP"],
+  ["Panelas", "93 CP"],
+  ["Paranatama", "150 CP"],
+  ["Saloá", "145 CP"],
+  ["São João", "141 CP"],
+  ["Terezinha", "155 CP"]
+].map(([nome, codigo]) => {
+  const texto = `${nome} - ${codigo}`;
+  return new Option(texto, texto);
+});
+
+
+
+  const opcoesPorUnidade = {
+    caruaru: opcoesCaruaru,
+    icpas: opcoesRecife,
+    garanhuns: opcoesGaranhuns,
+    arcoverde: opcoesArcoverde,
+    nazaredamata: opcoesNazareDaMata,
+    ouricuri: opcoesOuricuri,
+    palmares: opcoesPalmares,
+    afogadosdaingazeira: opcoesAfogadosDaIngazeira,
+    petrolina: opcoesPetrolina,
+    salgueiro: opcoesSalgueiro
+
+  };
+
+  function atualizarCircunscricoes() {
+    const unidade = seletorUnidadePericial.value;
+    const opcoes = opcoesPorUnidade[unidade];
+
+    let mensagem = "Selecione a unidade primeiro";
+    if (opcoes) {
+      mensagem = "Selecione";
+    } else if (unidade) {
+      mensagem = "Lista ainda não configurada";
+    }
+
+    seletorCircunscricao.replaceChildren(new Option(mensagem, ""));
+
+    if (opcoes) {
+      for (const opcao of opcoes) {
+        seletorCircunscricao.add(opcao.cloneNode(true));
+      }
+    }
+
+    seletorCircunscricao.disabled = !opcoes;
+  }
+
+  seletorUnidadePericial.addEventListener("change", atualizarCircunscricoes);
+  atualizarCircunscricoes();
+</script>
+
+
+  <label for="tipoVia">Tipo de via</label>
+  <select id="tipoVia">
+    <option value="">Selecione</option>
+    <option>Urbana</option>
+    <option>Rural</option>
+  </select>
+
+  <label for="classificacao">Classificação da via</label>
+  <select id="classificacao">
+    <option value="">Selecione</option>
+    <option>Via de trânsito rápido</option>
+    <option>Via arterial</option>
+    <option>Via coletora</option>
+    <option>Via local</option>
+    <option>Rodovia</option>
+    <option>Estrada</option>
+    <option>Não determinada</option>
+  </select>
+
+  <label for="endereco">Endereço / KM</label>
+  <input type="text" id="endereco">
+
+  <label for="gps">GPS</label>
+  <input type="text" id="gps" placeholder="Coordenadas GPS">
+  <button type="button" class="btn-gps" onclick="capturarGPS()">Capturar GPS</button>
+
+  <label for="topografia">Topografia</label>
+  <select id="topografia">
+    <option value="">Selecione</option>
+    <option>Nível</option>
+    <option>Aclive</option>
+    <option>Declive</option>
+  </select>
+
+  <label for="pavimento">Tipo de pavimento</label>
+  <select id="pavimento">
+    <option value="">Selecione</option>
+    <option>Asfalto</option>
+    <option>Antipó</option>
+    <option>Paralelepípedo</option>
+    <option>Concreto</option>
+    <option>Terra</option>
+    <option>Outro</option>
+  </select>
+
+  <label for="estado">Estado de conservação do pavimento</label>
+  <select id="estado">
+    <option value="">Selecione</option>
+    <option>Bom</option>
+    <option>Regular</option>
+    <option>Ruim</option>
+    <option>Não se aplica</option>
+  </select>
+
+  <label for="trecho">Trecho</label>
+  <select id="trecho">
+    <option value="">Selecione</option>
+    <option>Reta</option>
+    <option>Curva</option>
+  </select>
+
+  <label for="faixas">Número de faixas</label>
+  <input type="number" id="faixas" min="1">
+
+  <label for="sentidoVia">Sentido da via</label>
+  <input type="text" id="sentidoVia" placeholder="duas faixas de sentidos opostos">
+
+  <label for="condicaoClimatica">Condição climática</label>
+  <select id="condicaoClimatica">
+    <option value="">Selecione</option>
+    <option>Céu claro</option>
+    <option>Nublado</option>
+    <option>Chuva</option>
+    <option>Neblina</option>
+    <option>Outro</option>
+  </select>
+
+  <label for="turno">Turno</label>
+  <select id="turno">
+    <option value="">Selecione</option>
+    <option>Matutino</option>
+    <option>Vespertino</option>
+    <option>Noturno</option>
+    <option>Madrugada</option>
+  </select>
+
+  <label for="iluminacao">Iluminação</label>
+  <select id="iluminacao">
+    <option value="">Selecione</option>
+    <option>Natural</option>
+    <option>Artificial pública</option>
+    <option>Artificial privada</option>
+    <option>Natural e artificial</option>
+    <option>Ausente</option>
+  </select>
+
+  <label for="visibilidade">Visibilidade</label>
+  <select id="visibilidade">
+    <option value="">Selecione</option>
+    <option>Boa</option>
+    <option>Reduzida</option>
+    <option>Prejudicada</option>
+  </select>
+
+  <label for="pista">Condição da pista</label>
+  <select id="pista">
+    <option value="">Selecione</option>
+    <option>Seca</option>
+    <option>Úmida</option>
+    <option>Molhada</option>
+    <option>Alagada</option>
+  </select>
+
+  <label for="trafego">Tráfego</label>
+  <select id="trafego">
+    <option value="">Selecione</option>
+    <option>Ausente</option>
+    <option>Leve</option>
+    <option>Moderado</option>
+    <option>Intenso</option>
+  </select>
+
+  <label>Ladeamento</label>
+  <div class="bloco-dinamico" id="ladeamentoGrupo">
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoAcostamento" value="Acostamento"> Acostamento</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoMeioFio" value="Meio-fio"> Meio-fio</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoCanteiro" value="Canteiro central"> Canteiro central</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoVala" value="Vala"> Vala</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoCalcada" value="Calçada"> Calçada</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoVegetacao" value="Vegetação"> Vegetação</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoEdificacoes" value="Edificações"> Edificações</label>
+    <label><input type="checkbox" name="ladeamento" id="ladeamentoOutro" value="Outro"> Outro</label>
+  </div>
+
+  <label for="descricaoLadeamento">Descrição complementar do ladeamento</label>
+  <textarea id="descricaoLadeamento"></textarea>
+
+  <label for="cameras">Há câmeras?</label>
+  <select id="cameras">
+    <option value="">Selecione</option>
+    <option>Sim</option>
+    <option>Não</option>
+    <option>Não verificado</option>
+  </select>
+
+  <h3 class="titulo-sinalizacao">Sinalização</h3>
+
+  <label for="limiteSinalizado">Limite de velocidade sinalizado?</label>
+  <select id="limiteSinalizado">
+    <option value="">Selecione</option>
+    <option>Sim</option>
+    <option>Não</option>
+    <option>Não verificado</option>
+  </select>
+
+  <label for="limiteVelocidade">Limite de velocidade (km/h)</label>
+  <input type="number" id="limiteVelocidade" min="0">
+
+  <label for="sinalizacaoHorizontal">Sinalização horizontal</label>
+  <input type="text" id="sinalizacaoHorizontal" placeholder="Descrever a sinalização horizontal">
+
+  <label for="sinalizacaoVertical">Sinalização vertical</label>
+  <input type="text" id="sinalizacaoVertical" placeholder="Descrever a sinalização vertical">
+
+  <label for="faixaCentral">Linha/faixa central</label>
+  <select id="faixaCentral">
+    <option value="">Selecione</option>
+    <option>Simples contínua</option>
+    <option>Simples seccionada</option>
+    <option>Dupla contínua</option>
+    <option>Dupla seccionada</option>
+    <option>Dupla mista</option>
+    <option>Ausente</option>
+    <option>Não aplicável</option>
+  </select>
+
+  <label for="faixaPedestre">Faixa de pedestre</label>
+  <select id="faixaPedestre">
+    <option value="">Selecione</option>
+    <option>Presente</option>
+    <option>Ausente</option>
+    <option>Não aplicável</option>
+  </select>
+
+  <label for="semaforo">Semáforo</label>
+  <select id="semaforo">
+    <option value="">Selecione</option>
+    <option>Ausente</option>
+    <option>Presente e funcionando</option>
+    <option>Presente e não funcionando</option>
+    <option>Funcionamento não verificado</option>
+  </select>
+
+  <label for="outrasSinalizacoes">Outras sinalizações</label>
+  <textarea id="outrasSinalizacoes"></textarea>
+
+  <h3 class="titulo-sinalizacao">Tipo de Sinistro</h3>
+
+  <label for="tipoSinistro">Tipo de sinistro</label>
+  <select id="tipoSinistro" onchange="atualizarConfiguracaoSinistro()">
+    <option value="">Selecione</option>
+    <option>Atropelamento</option>
+    <option>Colisão</option>
+    <option>Choque</option>
+    <option>Queda</option>
+    <option>Abalroamento</option>
+    <option>Capotamento</option>
+    <option>Tombamento</option>
+    <option>Saída de pista</option>
+    <option>Outro</option>
+  </select>
+
+  <div id="blocoConfiguracaoColisao" style="display:none;">
+    <label for="configuracaoColisao">Tipo de colisão</label>
+    <select id="configuracaoColisao">
+      <option value="">Selecione</option>
+      <option>Frontal</option>
+      <option>Semifrontal</option>
+      <option>Posterior</option>
+      <option>Semiposterior</option>
+      <option>Perpendicular</option>
+      <option>Oblíqua por impulso</option>
+      <option>Oblíqua por oposição</option>
+      <option>Outra</option>
+    </select>
+  </div>
+
+  <h3 class="titulo-envolvido">Envolvidos no Sinistro</h3>
+
+  <label for="qtdEnvolvidos">Quantidade de envolvidos</label>
+  <input type="number" id="qtdEnvolvidos" min="0" placeholder="Digite o número de envolvidos">
+
+  <button type="button" class="btn-envolvidos" onclick="gerarEnvolvidos()">+ Gerar envolvidos</button>
+  <div id="areaEnvolvidos"></div>
+
+  <h3 class="titulo-veiculo">Veículos Envolvidos</h3>
+
+  <label for="veicEnvolvidos">Quantidade de veículos</label>
+  <input type="number" id="veicEnvolvidos" min="0" placeholder="Digite o número de veículos">
+
+  <button type="button" class="btn-veiculos" onclick="gerarVeiculosEnvolvidos()">+ Gerar veículos envolvidos</button>
+  <div id="veiculosEnvolvidos"></div>
+
+  <h3 class="titulo-vestigios">Vestígios</h3>
+
+  <label for="marcaPneumatica">Marca de arrasto de pneumático</label>
+  <select id="marcaPneumatica">
+    <option value="">Selecione</option>
+    <option>Frenagem</option>
+    <option>Aceleração</option>
+    <option>Passagem ou impressão</option>
+    <option>Marcas de guinada</option>
+    <option>Marcas de rototranslação</option>
+    <option>Não verificado</option>
+  </select>
+
+  <label for="comprimentoMarca">Comprimento da marca (m)</label>
+  <input type="number" id="comprimentoMarca" step="0.01" min="0">
+
+  <label for="sulcos">Sulcos</label>
+  <select id="sulcos">
+    <option value="">Selecione</option>
+    <option>Sim</option>
+    <option>Não</option>
+    <option>Não verificado</option>
+  </select>
+
+  <label for="comprimentoSulcos">Comprimento dos sulcos (m)</label>
+  <input type="number" id="comprimentoSulcos" step="0.01" min="0">
+
+  <label for="fragmentos">Fragmentos</label>
+  <select id="fragmentos">
+    <option value="">Selecione</option>
+    <option>Sim</option>
+    <option>Não</option>
+    <option>Não verificado</option>
+  </select>
+
+  <label for="descricaoFragmentos">Localização/descrição dos fragmentos</label>
+  <textarea id="descricaoFragmentos"></textarea>
+
+  <label for="descricaoManchasBiologicas">Localização/descrição das manchas biológicas</label>
+  <textarea id="descricaoManchasBiologicas"></textarea>
+
+  <label for="fluidosVeiculares">Localização/descrição de fluidos veiculares</label>
+  <textarea id="fluidosVeiculares"></textarea>
+
+  <label for="depositoSujidades">Localização/descrição de depósito de sujidades</label>
+  <textarea id="depositoSujidades"></textarea>
+
+  <label for="via">Outros vestígios na via</label>
+  <textarea id="via"></textarea>
+
+  <label for="cadaver">Vestígios nos cadáveres</label>
+  <textarea id="cadaver"></textarea>
+
+  <h3 class="titulo-informacoes">Informações/Testemunhas</h3>
+
+  <label for="informanteNomeRG">Nome / RG</label>
+  <input type="text" id="informanteNomeRG">
+
+  <label for="relatoInformante">Local onde estava e o que observou do acidente</label>
+  <textarea id="relatoInformante"></textarea>
+
+  <h3 class="titulo-fotografias">Croqui do Local</h3>
+
+<div class="foto-croqui-container">
+
+  <input
+    type="file"
+    id="fotoCroquiInput"
+    accept="image/*"
+    capture="environment"
+    hidden
+    onchange="processarFotoCroqui(this)"
+  >
+
+  <button
+    type="button"
+    id="btnFotoCroqui"
+    class="btn-foto-croqui"
+    onclick="abrirCameraCroqui()">
+    📷 FOTO DO CROQUI
+  </button>
+
+  <img
+    id="fotoCroquiPreview"
+    class="foto-croqui-preview"
+  >
+
+  <div
+    id="acoesFotoCroqui"
+    class="acoes-foto-croqui"
+  >
+
+    <button
+      type="button"
+      class="btn-refazer-foto"
+      onclick="refazerFotoCroqui()">
+      🔄 REFAZER
+    </button>
+
+    <button
+      type="button"
+      class="btn-excluir-foto"
+      onclick="excluirFotoCroqui()">
+      🗑️ EXCLUIR
+    </button>
+
+  </div>
+
+</div>
+
+  
+  <button type="button" class="btn-limpar" onclick="limparDados()">Apagar Dados</button>
+  <button type="button" class="btn-pdf" onclick="gerarPDF()">Gerar PDF</button>
+
+</form>
+
+<script>
+function obterCampos(seletor = document) {
+  return seletor.querySelectorAll('input:not([type="file"]), select, textarea');
 }
+
+function ativarSalvamento(seletor = document) {
+  const raiz = typeof seletor === 'string' ? document.querySelector(seletor) : seletor;
+  if (!raiz) return;
+
+  obterCampos(raiz).forEach(campo => {
+    if (!campo.id) return;
+
+    const valorSalvo = localStorage.getItem(campo.id);
+
+    if (campo.type === 'checkbox') {
+      campo.checked = valorSalvo === 'true';
+        } else if (valorSalvo !== null) {
+      campo.value = valorSalvo;
+
+      if (campo.id === 'unidadePericial') {
+        atualizarCircunscricoes();
+      }
+    }
+
+    const salvar = () => {
+      if (campo.type === 'checkbox') {
+        localStorage.setItem(campo.id, campo.checked);
+      } else {
+        localStorage.setItem(campo.id, campo.value);
+      }
+    };
+
+    campo.addEventListener('input', salvar);
+    campo.addEventListener('change', salvar);
+  });
+}
+
+ativarSalvamento(document);
+
+function gerarEnvolvidos() {
+  const qtd = Number(document.getElementById('qtdEnvolvidos').value) || 0;
+  const area = document.getElementById('areaEnvolvidos');
+  area.innerHTML = '';
+
+  for (let i = 1; i <= qtd; i++) {
+    area.insertAdjacentHTML('beforeend', `
+      <div class="bloco-dinamico">
+        <h3 class="titulo-envolvido">Envolvido ${i}</h3>
+
+        <label for="categoria${i}">Categoria do envolvido ${i}</label>
+        <select id="categoria${i}">
+          <option value="">Selecione</option>
+          <option>Condutor</option>
+          <option>Passageiro</option>
+          <option>Pedestre</option>
+          <option>Ciclista</option>
+          <option>Outro</option>
+        </select>
+
+        <label for="nome${i}">Nome do envolvido ${i}</label>
+        <input type="text" id="nome${i}">
+
+        <label for="condicaoEnvolvido${i}">Condição do envolvido ${i}</label>
+        <select id="condicaoEnvolvido${i}">
+          <option value="">Selecione</option>
+          <option>Ileso</option>
+          <option>Lesionado</option>
+          <option>Óbito</option>
+          <option>Ignorado</option>
+        </select>
+
+        <label for="posicaoVitima${i}">Posição/decúbito do envolvido ${i}</label>
+        <select id="posicaoVitima${i}">
+          <option value="">Selecione</option>
+          <option>DD - decúbito dorsal</option>
+          <option>DV - decúbito ventral</option>
+          <option>DLE - decúbito lateral esquerdo</option>
+          <option>DLD - decúbito lateral direito</option>
+          <option>Outra</option>
+          <option>Não se aplica</option>
+        </select>
+
+        <label for="vestes${i}">Vestes do envolvido ${i}</label>
+        <textarea id="vestes${i}"></textarea>
+
+        <label for="veiculoRelacionado${i}">Veículo relacionado ao envolvido ${i}</label>
+        <input type="text" id="veiculoRelacionado${i}" placeholder="Ex.: V1, V2 ou não se aplica">
+      </div>
+    `);
+  }
+
+  ativarSalvamento(area);
+}
+
+function gerarVeiculosEnvolvidos() {
+  const qtd = Number(document.getElementById('veicEnvolvidos').value) || 0;
+  const area = document.getElementById('veiculosEnvolvidos');
+  area.innerHTML = '';
+
+  for (let i = 1; i <= qtd; i++) {
+    area.insertAdjacentHTML('beforeend', `
+      <div class="bloco-dinamico">
+        <h3 class="titulo-veiculo">Veículo ${i}</h3>
+
+        <label for="tipo${i}">Tipo do veículo ${i}</label>
+        <select id="tipo${i}" onchange="mostrarOutro(${i})">
+          <option value="">Selecione</option>
+          <option>Automóvel</option>
+          <option>Motocicleta</option>
+          <option>Caminhonete</option>
+          <option>Camioneta</option>
+          <option>Caminhão</option>
+          <option>Ônibus</option>
+          <option>Micro-ônibus</option>
+          <option>Bicicleta</option>
+          <option>Reboque/Semirreboque</option>
+          <option>Outro</option>
+        </select>
+
+        <div id="outroDiv${i}" style="display:none;">
+          <label for="outroTipo${i}">Outro tipo de veículo ${i}</label>
+          <input type="text" id="outroTipo${i}">
+        </div>
+
+        <label for="marcaModelo${i}">Marca/modelo do veículo ${i}</label>
+        <input type="text" id="marcaModelo${i}">
+
+        <label for="anoFabricacao${i}">Ano de fabricação do veículo ${i}</label>
+        <input type="number" id="anoFabricacao${i}" min="1900" max="2100">
+
+        <label for="anoModelo${i}">Ano modelo do veículo ${i}</label>
+        <input type="number" id="anoModelo${i}" min="1900" max="2100">
+
+        <label for="proprietario${i}">Nome do proprietário do veículo ${i}</label>
+        <input type="text" id="proprietario${i}">
+
+        <label for="cor${i}">Cor do veículo ${i}</label>
+        <input type="text" id="cor${i}">
+
+        <label for="placa${i}">Placa/município do veículo ${i}</label>
+        <input type="text" id="placa${i}">
+
+        <label for="ocupantes${i}">Número de ocupantes do veículo ${i}</label>
+        <input type="number" id="ocupantes${i}" min="0">
+
+        <label for="condutor${i}">Condutor/CPF do veículo ${i}</label>
+        <input type="text" id="condutor${i}">
+
+        <label for="carga${i}">Carga do veículo ${i}</label>
+        <input type="text" id="carga${i}">
+
+        <label for="kmVeiculo${i}">Quilometragem do veículo ${i}</label>
+        <input type="number" id="kmVeiculo${i}" min="0">
+
+        <label for="horarioRelogio${i}">Horário do relógio do veículo ${i}</label>
+        <input type="time" id="horarioRelogio${i}">
+
+        <label for="tacografo${i}">Tacógrafo do veículo ${i}</label>
+        <select id="tacografo${i}">
+          <option value="">Selecione</option>
+          <option>Presente</option>
+          <option>Ausente</option>
+          <option>Não se aplica</option>
+          <option>Não examinado</option>
+        </select>
+
+        <label for="posicaoFinal${i}">Posição final do veículo ${i}</label>
+        <select id="posicaoFinal${i}">
+          <option value="">Selecione</option>
+          <option>Posição idônea</option>
+          <option>Posição não idônea</option>
+          <option>Indeterminada</option>
+        </select>
+
+        <label for="carbonizado${i}">Veículo ${i} carbonizado?</label>
+        <select id="carbonizado${i}">
+          <option value="">Selecione</option>
+          <option>Sim</option>
+          <option>Não</option>
+          <option>Parcialmente</option>
+        </select>
+
+        <label for="sentidoVeic${i}">Sentido de tráfego do veículo ${i}</label>
+        <input type="text" id="sentidoVeic${i}">
+
+        <label for="direcao${i}">Sistema de direção do veículo ${i}</label>
+        <select id="direcao${i}">${opcoesTeste()}</select>
+
+        <label for="freios${i}">Freios do veículo ${i}</label>
+        <select id="freios${i}">${opcoesTeste()}</select>
+
+        <label for="limpador${i}">Limpador de para-brisa do veículo ${i}</label>
+        <select id="limpador${i}">${opcoesTeste(true)}</select>
+
+        <label for="lanternas${i}">Lanternas/sinaleiras do veículo ${i}</label>
+        <select id="lanternas${i}">${opcoesTeste()}</select>
+
+        <label for="farois${i}">Faróis do veículo ${i}</label>
+        <select id="farois${i}">${opcoesTeste()}</select>
+
+        <label for="pneumaticos${i}">Pneumáticos do veículo ${i}</label>
+        <select id="pneumaticos${i}">${opcoesTeste()}</select>
+
+        <label for="sedeImpacto${i}">Sede de impacto do veículo ${i}</label>
+        <select id="sedeImpacto${i}">
+          <option value="">Selecione</option>
+          <option>Região anterior lateral esquerda</option>
+          <option>Região anterior</option>
+          <option>Região anterior lateral direita</option>
+          <option>Terço anterior do setor esquerdo</option>
+          <option>Terço médio do setor esquerdo</option>
+          <option>Terço posterior do setor esquerdo</option>
+          <option>Região posterior lateral esquerda</option>
+          <option>Região posterior</option>
+          <option>Região posterior lateral direita</option>
+          <option>Terço anterior do setor direito</option>
+          <option>Terço médio do setor direito</option>
+          <option>Terço posterior do setor direito</option>
+          <option>Múltiplas regiões</option>
+          <option>Não determinada</option>
+        </select>
+
+        <label for="sentidoAvarias${i}">Sentido das avarias do veículo ${i}</label>
+        <input type="text" id="sentidoAvarias${i}" placeholder="de frente para trás, direita para esquerda">
+
+        <label for="vestigios${i}">Vestígios/avarias do veículo ${i}</label>
+        <textarea id="vestigios${i}"></textarea>
+      </div>
+    `);
+  }
+
+  ativarSalvamento(area);
+  for (let i = 1; i <= qtd; i++) mostrarOutro(i);
+}
+
+function opcoesTeste(incluirNaoSeAplica = false) {
+  return `
+    <option value="">Selecione</option>
+    <option>Regular</option>
+    <option>Irregular</option>
+    <option>Não testado</option>
+    ${incluirNaoSeAplica ? '<option>Não se aplica</option>' : ''}
+  `;
+}
+
+function mostrarOutro(i) {
+  const tipo = document.getElementById(`tipo${i}`);
+  const divOutro = document.getElementById(`outroDiv${i}`);
+  if (!tipo || !divOutro) return;
+  divOutro.style.display = tipo.value === 'Outro' ? 'block' : 'none';
+}
+
+function atualizarConfiguracaoSinistro() {
+  const tipo = document.getElementById('tipoSinistro').value;
+  const bloco = document.getElementById('blocoConfiguracaoColisao');
+  bloco.style.display = tipo === 'Colisão' ? 'block' : 'none';
+  if (tipo !== 'Colisão') {
+    const campo = document.getElementById('configuracaoColisao');
+    if (campo) {
+      campo.value = '';
+      localStorage.removeItem('configuracaoColisao');
+    }
+  }
+}
+let fotoCroqui = null;
+
+function abrirCameraCroqui() {
+  const input = document.getElementById('fotoCroquiInput');
+  input.value = '';
+  input.click();
+}
+
+function processarFotoCroqui(input) {
+  const arquivo = input.files[0];
+  if (!arquivo) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    const imagem = new Image();
+
+    imagem.onload = function() {
+      const canvas = document.createElement('canvas');
+      const tamanhoMaximo = 1600;
+
+      let largura = imagem.width;
+      let altura = imagem.height;
+
+      if (largura > altura && largura > tamanhoMaximo) {
+        altura = altura * tamanhoMaximo / largura;
+        largura = tamanhoMaximo;
+      } else if (altura > tamanhoMaximo) {
+        largura = largura * tamanhoMaximo / altura;
+        altura = tamanhoMaximo;
+      }
+
+      canvas.width = largura;
+      canvas.height = altura;
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(imagem, 0, 0, largura, altura);
+
+      fotoCroqui = canvas.toDataURL('image/jpeg', 0.85);
+
+      const preview = document.getElementById('fotoCroquiPreview');
+      const acoes = document.getElementById('acoesFotoCroqui');
+      const botao = document.getElementById('btnFotoCroqui');
+
+      preview.src = fotoCroqui;
+      preview.style.display = 'block';
+      acoes.style.display = 'flex';
+      botao.style.display = 'none';
+    };
+
+    imagem.src = event.target.result;
+  };
+
+  reader.readAsDataURL(arquivo);
+}
+
+function refazerFotoCroqui() {
+  const input = document.getElementById('fotoCroquiInput');
+  input.value = '';
+  input.click();
+}
+
+function excluirFotoCroqui() {
+  fotoCroqui = null;
+
+  const input = document.getElementById('fotoCroquiInput');
+  const preview = document.getElementById('fotoCroquiPreview');
+  const acoes = document.getElementById('acoesFotoCroqui');
+  const botao = document.getElementById('btnFotoCroqui');
+
+  input.value = '';
+  preview.src = '';
+  preview.style.display = 'none';
+  acoes.style.display = 'none';
+  botao.style.display = 'block';
+}
+function capturarGPS() {
+  if (!navigator.geolocation) {
+    alert('Geolocalização não suportada.');
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const latitude = position.coords.latitude.toFixed(6);
+      const longitude = position.coords.longitude.toFixed(6);
+      const precisao = position.coords.accuracy.toFixed(1);
+      const gps = `${latitude}, ${longitude} | precisão aprox.: ${precisao} m`;
+      document.getElementById('gps').value = gps;
+      localStorage.setItem('gps', gps);
+    },
+    () => alert('Não foi possível capturar o GPS automaticamente.\n\nVocê pode preencher manualmente.'),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+}
+
+function obterRotulo(el) {
+  const label = document.querySelector(`label[for="${el.id}"]`);
+  return label ? label.innerText : el.id;
+}
+
+const SUPABASE_URL = "https://zkbgjschdjnmbczlxqcw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_V3FoZmY217uhwXXEuMQ0-g_ghTi8Kh2";
+
+async function registrarGeracaoPDF(unidade) {
+  if (!unidade) return;
+
+  try {
+    const resposta = await fetch(
+      `${SUPABASE_URL}/rest/v1/pwa_geracoes_pdf`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_KEY,
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          tipo_formulario: "TRANSITO",
+          unidade
+        })
+      }
+    );
+
+    if (!resposta.ok) {
+      console.warn("Registro de geração indisponível:", resposta.status);
+    }
+  } catch {
+    console.warn("Registro de geração indisponível.");
+  }
+}
+
+async function gerarPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let texto = 'PERÍCIA DE TRÂNSITO\n\n';
+
+  const ladeamentos = Array.from(
+    document.querySelectorAll('input[name="ladeamento"]:checked')
+  ).map(el => el.value);
+
+  if (ladeamentos.length) {
+    texto += `Ladeamento: ${ladeamentos.join(", ")}
+
+`;
+  }
+
+  document.querySelectorAll('input:not([type="file"]), select, textarea').forEach(el => {
+    if (el.type === 'checkbox') return;
+    if (!el.value) return;
+
+    const containerOculto = el.closest('[style*="display:none"]');
+    if (containerOculto && containerOculto.style.display === 'none') return;
+
+    texto += `${obterRotulo(el)}: ${el.value}
+
+`;
+  });
+
+  const linhas = doc.splitTextToSize(texto, 180);
+  let y = 10;
+
+  linhas.forEach(linha => {
+    if (y > 280) {
+      doc.addPage();
+      y = 10;
+    }
+    doc.text(linha, 10, y);
+    y += 7;
+  });
+
+  if (fotoCroqui) {
+  doc.addPage();
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text('CROQUI DO LOCAL', 105, 15, { align: 'center' });
+
+  const propriedades = doc.getImageProperties(fotoCroqui);
+
+  const larguraMaxima = 180;
+  const alturaMaxima = 245;
+
+  let larguraFoto = larguraMaxima;
+  let alturaFoto =
+    propriedades.height * larguraFoto / propriedades.width;
+
+  if (alturaFoto > alturaMaxima) {
+    alturaFoto = alturaMaxima;
+    larguraFoto =
+      propriedades.width * alturaFoto / propriedades.height;
+  }
+
+  const x = (210 - larguraFoto) / 2;
+
+  doc.addImage(
+    fotoCroqui,
+    'JPEG',
+    x,
+    25,
+    larguraFoto,
+    alturaFoto
+  );
+}
+  const data = document.getElementById('data').value || 'sem_data';
+    const unidade = document.getElementById("unidadePericial").value;
+
+  try {
+    await doc.save(`pericia_transito_${data}.pdf`, {
+      returnPromise: true
+    });
+  } catch {
+    alert("Não foi possível gerar o PDF.");
+    return;
+  }
+
+  void registrarGeracaoPDF(unidade);
+}
+
+function limparDados() {
+  const confirmar = confirm('Tem certeza que deseja apagar todos os dados preenchidos?');
+  if (!confirmar) return;
+  fotoCroqui = null;
+  
+  const unidadeSalva = localStorage.getItem("unidadePericial");
+  localStorage.clear();
+
+  if (unidadeSalva) {
+    localStorage.setItem("unidadePericial", unidadeSalva);
+  }
+  alert('Dados apagados com sucesso.');
+  location.reload();
+}
+
+window.addEventListener('load', () => {
+  if (localStorage.getItem('qtdEnvolvidos')) gerarEnvolvidos();
+  if (localStorage.getItem('veicEnvolvidos')) gerarVeiculosEnvolvidos();
+  atualizarConfiguracaoSinistro();
+});
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
 }
-
-
 </script>
+
+<footer>
+  © CTP ·
+  <button type="button" class="botao-sobre"
+    onclick="document.getElementById('sobreApp').showModal()">
+    Sobre o app
+  </button>
+</footer>
+
+<dialog id="sobreApp" aria-labelledby="tituloSobreApp">
+  <h2 id="tituloSobreApp">Sobre o app</h2>
+
+  <p>
+    O formulário digital de Perícia de Trânsito, desenvolvido pelo CTP,
+    auxilia peritos criminais no registro das informações coletadas no
+    local de sinistros de trânsito. O formulário funciona offline,
+    permite elaborar o croqui e gera um PDF com os dados preenchidos.
+  </p>
+
+  <p>
+    <strong>Estatísticas de uso</strong><br>
+    O CTP contabiliza quantos PDFs são gerados por unidade da Polícia
+    Científica e por tipo de formulário. Esses totais ajudam a decidir
+    quais melhorias priorizar. Para essa contagem, o CTP recebe apenas
+    a unidade e o tipo de formulário. O nome do perito, os dados da
+    perícia e o conteúdo do PDF não são enviados ao CTP nem analisados
+    para essa finalidade.
+  </p>
+
+  <form method="dialog">
+    <button type="submit" autofocus>Fechar</button>
+  </form>
+</dialog>
 
 </body>
 </html>
