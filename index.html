@@ -948,6 +948,15 @@ const opcoesSalgueiro = [
 </form>
 
 <script>
+
+const PREFIXO_DADOS = "ctp_transito_";
+
+function chaveCampo(id) {
+  return id === "unidadePericial"
+    ? id
+    : PREFIXO_DADOS + id;
+}
+
 function obterCampos(seletor = document) {
   return seletor.querySelectorAll('input:not([type="file"]), select, textarea');
 }
@@ -959,7 +968,7 @@ function ativarSalvamento(seletor = document) {
   obterCampos(raiz).forEach(campo => {
     if (!campo.id) return;
 
-    const valorSalvo = localStorage.getItem(campo.id);
+    const valorSalvo = localStorage.getItem(chaveCampo(campo.id));
 
     if (campo.type === 'checkbox') {
       campo.checked = valorSalvo === 'true';
@@ -973,9 +982,9 @@ function ativarSalvamento(seletor = document) {
 
     const salvar = () => {
       if (campo.type === 'checkbox') {
-        localStorage.setItem(campo.id, campo.checked);
+        localStorage.setItem(chaveCampo(campo.id), campo.checked);
       } else {
-        localStorage.setItem(campo.id, campo.value);
+        localStorage.setItem(chaveCampo(campo.id), campo.value);
       }
     };
 
@@ -1207,11 +1216,82 @@ function atualizarConfiguracaoSinistro() {
     const campo = document.getElementById('configuracaoColisao');
     if (campo) {
       campo.value = '';
-      localStorage.removeItem('configuracaoColisao');
+      localStorage.removeItem(chaveCampo('configuracaoColisao'));
     }
   }
 }
 let fotoCroqui = null;
+
+const bancoFotoCroqui = new Promise((resolve, reject) => {
+
+  const pedido = indexedDB.open("TRANSITO_Foto_Croqui", 1);
+
+  pedido.onupgradeneeded = () => {
+    const db = pedido.result;
+
+    if (!db.objectStoreNames.contains("fotos")) {
+      db.createObjectStore("fotos");
+    }
+  };
+
+  pedido.onsuccess = () => resolve(pedido.result);
+  pedido.onerror = () => reject(pedido.error);
+
+});
+
+async function salvarFotoCroqui(foto) {
+
+  const db = await bancoFotoCroqui;
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction("fotos", "readwrite");
+
+    tx.objectStore("fotos").put(foto, "croqui");
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+
+  });
+
+}
+
+async function carregarFotoCroqui() {
+
+  const db = await bancoFotoCroqui;
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction("fotos", "readonly");
+
+    const pedido = tx.objectStore("fotos").get("croqui");
+
+    pedido.onsuccess = () => resolve(pedido.result || null);
+    pedido.onerror = () => reject(pedido.error);
+
+  });
+
+}
+
+async function apagarFotoCroquiSalva() {
+
+  const db = await bancoFotoCroqui;
+
+  return new Promise((resolve, reject) => {
+
+    const tx = db.transaction("fotos", "readwrite");
+
+    tx.objectStore("fotos").delete("croqui");
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+
+  });
+
+}
+
 
 function abrirCameraCroqui() {
   const input = document.getElementById('fotoCroquiInput');
@@ -1250,6 +1330,13 @@ function processarFotoCroqui(input) {
       ctx.drawImage(imagem, 0, 0, largura, altura);
 
       fotoCroqui = canvas.toDataURL('image/jpeg', 0.85);
+      salvarFotoCroqui(fotoCroqui).catch(erro => {
+        console.error("Erro ao salvar foto do croqui:", erro);
+
+        alert(
+          "A fotografia foi carregada, mas não pôde ser salva para recuperação posterior."
+        );
+      });
 
       const preview = document.getElementById('fotoCroquiPreview');
       const acoes = document.getElementById('acoesFotoCroqui');
@@ -1273,7 +1360,17 @@ function refazerFotoCroqui() {
   input.click();
 }
 
-function excluirFotoCroqui() {
+
+async function excluirFotoCroqui() {
+
+  try {
+    await apagarFotoCroquiSalva();
+  } catch (erro) {
+    console.error(erro);
+    alert("Não foi possível excluir a fotografia armazenada.");
+    return;
+  }
+
   fotoCroqui = null;
 
   const input = document.getElementById('fotoCroquiInput');
@@ -1286,7 +1383,9 @@ function excluirFotoCroqui() {
   preview.style.display = 'none';
   acoes.style.display = 'none';
   botao.style.display = 'block';
+
 }
+
 function capturarGPS() {
   if (!navigator.geolocation) {
     alert('Geolocalização não suportada.');
@@ -1300,7 +1399,7 @@ function capturarGPS() {
       const precisao = position.coords.accuracy.toFixed(1);
       const gps = `${latitude}, ${longitude} | precisão aprox.: ${precisao} m`;
       document.getElementById('gps').value = gps;
-      localStorage.setItem('gps', gps);
+      localStorage.setItem(chaveCampo('gps'), gps);
     },
     () => alert('Não foi possível capturar o GPS automaticamente.\n\nVocê pode preencher manualmente.'),
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -1430,26 +1529,77 @@ async function gerarPDF() {
   void registrarGeracaoPDF(unidade);
 }
 
-function limparDados() {
-  const confirmar = confirm('Tem certeza que deseja apagar todos os dados preenchidos?');
-  if (!confirmar) return;
-  fotoCroqui = null;
-  
-  const unidadeSalva = localStorage.getItem("unidadePericial");
-  localStorage.clear();
 
-  if (unidadeSalva) {
-    localStorage.setItem("unidadePericial", unidadeSalva);
+async function limparDados() {
+
+  const confirmar = confirm(
+    'Tem certeza que deseja apagar os dados desta ocorrência?'
+  );
+
+  if (!confirmar) return;
+
+  try {
+    await apagarFotoCroquiSalva();
+  } catch (erro) {
+    console.error(erro);
+    alert("Não foi possível apagar a fotografia do croqui.");
+    return;
   }
+
+  fotoCroqui = null;
+
+  // Apagar exclusivamente os dados do Trânsito
+  Object.keys(localStorage)
+    .filter(chave => chave.startsWith(PREFIXO_DADOS))
+    .forEach(chave => localStorage.removeItem(chave));
+
   alert('Dados apagados com sucesso.');
+
   location.reload();
+
 }
 
-window.addEventListener('load', () => {
-  if (localStorage.getItem('qtdEnvolvidos')) gerarEnvolvidos();
-  if (localStorage.getItem('veicEnvolvidos')) gerarVeiculosEnvolvidos();
+
+
+window.addEventListener('load', async () => {
+
+  if (localStorage.getItem(chaveCampo('qtdEnvolvidos'))) {
+    gerarEnvolvidos();
+  }
+
+  if (localStorage.getItem(chaveCampo('veicEnvolvidos'))) {
+    gerarVeiculosEnvolvidos();
+  }
+
   atualizarConfiguracaoSinistro();
+
+  try {
+
+    fotoCroqui = await carregarFotoCroqui();
+
+    if (fotoCroqui) {
+
+      const preview = document.getElementById('fotoCroquiPreview');
+      const acoes = document.getElementById('acoesFotoCroqui');
+      const botao = document.getElementById('btnFotoCroqui');
+
+      preview.src = fotoCroqui;
+      preview.style.display = 'block';
+      acoes.style.display = 'flex';
+      botao.style.display = 'none';
+
+    }
+
+  } catch (erro) {
+
+    console.error("Erro ao recuperar foto do croqui:", erro);
+
+    alert("Não foi possível recuperar a fotografia do croqui.");
+
+  }
+
 });
+
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
