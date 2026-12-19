@@ -943,7 +943,9 @@ const opcoesSalgueiro = [
 
   
   <button type="button" class="btn-limpar" onclick="limparDados()">Apagar Dados</button>
-  <button type="button" class="btn-pdf" onclick="gerarPDF()">Gerar PDF</button>
+  <button type="button" class="btn-pdf" onclick="gerarPDF()">
+Gerar e compartilhar PDF
+</button>
 
 </form>
 
@@ -1443,90 +1445,134 @@ async function registrarGeracaoPDF(unidade) {
 }
 
 async function gerarPDF() {
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-  let texto = 'PERÍCIA DE TRÂNSITO\n\n';
-
-  const ladeamentos = Array.from(
-    document.querySelectorAll('input[name="ladeamento"]:checked')
-  ).map(el => el.value);
-
-  if (ladeamentos.length) {
-    texto += `Ladeamento: ${ladeamentos.join(", ")}
-
-`;
-  }
-
-  document.querySelectorAll('input:not([type="file"]), select, textarea').forEach(el => {
-    if (el.type === 'checkbox') return;
-    if (!el.value) return;
-
-    const containerOculto = el.closest('[style*="display:none"]');
-    if (containerOculto && containerOculto.style.display === 'none') return;
-
-    texto += `${obterRotulo(el)}: ${el.value}
-
-`;
-  });
-
-  const linhas = doc.splitTextToSize(texto, 180);
-  let y = 10;
-
-  linhas.forEach(linha => {
-    if (y > 280) {
-      doc.addPage();
-      y = 10;
-    }
-    doc.text(linha, 10, y);
-    y += 7;
-  });
-
-  if (fotoCroqui) {
-  doc.addPage();
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text('CROQUI DO LOCAL', 105, 15, { align: 'center' });
-
-  const propriedades = doc.getImageProperties(fotoCroqui);
-
-  const larguraMaxima = 180;
-  const alturaMaxima = 245;
-
-  let larguraFoto = larguraMaxima;
-  let alturaFoto =
-    propriedades.height * larguraFoto / propriedades.width;
-
-  if (alturaFoto > alturaMaxima) {
-    alturaFoto = alturaMaxima;
-    larguraFoto =
-      propriedades.width * alturaFoto / propriedades.height;
-  }
-
-  const x = (210 - larguraFoto) / 2;
-
-  doc.addImage(
-    fotoCroqui,
-    'JPEG',
-    x,
-    25,
-    larguraFoto,
-    alturaFoto
-  );
-}
-  const data = document.getElementById('data').value || 'sem_data';
-    const unidade = document.getElementById("unidadePericial").value;
-
   try {
-    await doc.save(`pericia_transito_${data}.pdf`, {
-      returnPromise: true
-    });
-  } catch {
-    alert("Não foi possível gerar o PDF.");
-    return;
-  }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    let texto = 'PERÍCIA DE TRÂNSITO\n\n';
 
-  void registrarGeracaoPDF(unidade);
+    const ladeamentos = Array.from(
+      document.querySelectorAll('input[name="ladeamento"]:checked')
+    ).map(el => el.value);
+
+    if (ladeamentos.length) {
+      texto += `Ladeamento: ${ladeamentos.join(", ")}\n\n`;
+    }
+
+    document.querySelectorAll(
+      'input:not([type="file"]), select, textarea'
+    ).forEach(el => {
+      if (el.type === 'checkbox') return;
+      if (!el.value) return;
+
+      const containerOculto = el.closest('[style*="display:none"]');
+      if (containerOculto && containerOculto.style.display === 'none') return;
+
+      texto += `${obterRotulo(el)}: ${el.value}\n\n`;
+    });
+
+    const linhas = doc.splitTextToSize(texto, 180);
+    let y = 10;
+
+    linhas.forEach(linha => {
+      if (y > 280) {
+        doc.addPage();
+        y = 10;
+      }
+      doc.text(linha, 10, y);
+      y += 7;
+    });
+
+    /* CROQUI DO LOCAL */
+    if (fotoCroqui) {
+      doc.addPage();
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.text('CROQUI DO LOCAL', 105, 15, { align: 'center' });
+
+      const propriedades = doc.getImageProperties(fotoCroqui);
+      const larguraMaxima = 180;
+      const alturaMaxima = 245;
+
+      let larguraFoto = larguraMaxima;
+      let alturaFoto =
+        propriedades.height * larguraFoto / propriedades.width;
+
+      if (alturaFoto > alturaMaxima) {
+        alturaFoto = alturaMaxima;
+        larguraFoto =
+          propriedades.width * alturaFoto / propriedades.height;
+      }
+
+      const x = (210 - larguraFoto) / 2;
+
+      doc.addImage(
+        fotoCroqui,
+        'JPEG',
+        x,
+        25,
+        larguraFoto,
+        alturaFoto
+      );
+    }
+
+    const data = document.getElementById('data').value || 'sem_data';
+    const unidade = document.getElementById("unidadePericial").value;
+    const nomeArquivo = `pericia_transito_${data}.pdf`;
+
+    // Gera o PDF em memória, sem iniciar um download automático.
+    const blob = doc.output('blob');
+
+    // Mantém a contabilização de PDFs gerados.
+    void registrarGeracaoPDF(unidade);
+
+    const arquivo = new File(
+      [blob],
+      nomeArquivo,
+      { type: 'application/pdf' }
+    );
+
+    // Compartilhamento nativo quando o navegador aceita arquivos.
+    if (
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [arquivo] })
+    ) {
+      try {
+        await navigator.share({
+          files: [arquivo],
+          title: 'Relatório de Perícia de Trânsito'
+        });
+        return;
+      } catch (erroCompartilhamento) {
+        // Cancelamento voluntário não deve ser tratado como falha.
+        if (erroCompartilhamento.name === 'AbortError') return;
+
+        console.warn(
+          'Falha no compartilhamento direto; tentando abrir o PDF:',
+          erroCompartilhamento
+        );
+      }
+    }
+
+    // Alternativa: abre o PDF no visualizador do navegador.
+    const urlPDF = URL.createObjectURL(blob);
+    const janela = window.open(urlPDF, '_blank');
+
+    if (janela) {
+      setTimeout(() => URL.revokeObjectURL(urlPDF), 60000);
+    } else {
+      URL.revokeObjectURL(urlPDF);
+      alert(
+        'O compartilhamento direto não está disponível e o navegador bloqueou a abertura do PDF. ' +
+        'Permita janelas para este aplicativo e tente novamente.'
+      );
+    }
+
+  } catch (erro) {
+    console.error('Erro ao gerar ou compartilhar o PDF:', erro);
+    alert('Não foi possível gerar o PDF. Verifique os dados e tente novamente.');
+  }
 }
 
 
