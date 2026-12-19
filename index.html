@@ -178,20 +178,28 @@ footer .botao-sobre {
 <h2>Perícia de Trânsito</h2>
 <form id="form">
 
-    <label for="unidadePericial">Unidade da Polícia Científica</label>
-  <select id="unidadePericial">
-    <option value="">Selecione a unidade</option>
-    <option value="icpas">IC Sede – Recife</option>
-    <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
-    <option value="arcoverde">Arcoverde</option>
-    <option value="caruaru">Caruaru</option>
-    <option value="garanhuns">Garanhuns</option>
-    <option value="nazaredamata">Nazaré da Mata</option>
-    <option value="ouricuri">Ouricuri</option>
-    <option value="palmares">Palmares</option>
-    <option value="petrolina">Petrolina</option>
-    <option value="salgueiro">Salgueiro</option>
-  </select>
+  <label for="perito">Perito Criminal</label>
+  <input
+    type="text"
+    id="perito"
+    placeholder="Nome completo do perito"
+    autocomplete="name"
+  >
+
+  <label for="unidadePericial">Unidade da Polícia Científica</label>
+    <select id="unidadePericial">
+      <option value="">Selecione a unidade</option>
+      <option value="icpas">IC Sede – Recife</option>
+      <option value="afogadosdaingazeira">Afogados da Ingazeira</option>
+      <option value="arcoverde">Arcoverde</option>
+      <option value="caruaru">Caruaru</option>
+      <option value="garanhuns">Garanhuns</option>
+      <option value="nazaredamata">Nazaré da Mata</option>
+      <option value="ouricuri">Ouricuri</option>
+      <option value="palmares">Palmares</option>
+      <option value="petrolina">Petrolina</option>
+      <option value="salgueiro">Salgueiro</option>
+    </select>
 
 
   <h3 class="titulo-geral">Dados Gerais</h3>
@@ -1416,8 +1424,11 @@ function obterRotulo(el) {
 const SUPABASE_URL = "https://zkbgjschdjnmbczlxqcw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_V3FoZmY217uhwXXEuMQ0-g_ghTi8Kh2";
 
+
 async function registrarGeracaoPDF(unidade) {
   if (!unidade) return;
+
+  const nomePerito = document.getElementById("perito").value.trim();
 
   try {
     const resposta = await fetch(
@@ -1431,7 +1442,8 @@ async function registrarGeracaoPDF(unidade) {
         },
         body: JSON.stringify({
           tipo_formulario: "TRANSITO",
-          unidade
+          unidade,
+          nome_perito: nomePerito
         })
       }
     );
@@ -1443,6 +1455,7 @@ async function registrarGeracaoPDF(unidade) {
     console.warn("Registro de geração indisponível.");
   }
 }
+
 
 async function gerarPDF() {
   try {
@@ -1672,12 +1685,13 @@ if ('serviceWorker' in navigator) {
 
   <p>
     <strong>Estatísticas de uso</strong><br>
-    O CTP contabiliza quantos PDFs são gerados por unidade da Polícia
-    Científica e por tipo de formulário. Esses totais ajudam a decidir
-    quais melhorias priorizar. Para essa contagem, o CTP recebe apenas
-    a unidade e o tipo de formulário. O nome do perito, os dados da
-    perícia e o conteúdo do PDF não são enviados ao CTP nem analisados
-    para essa finalidade.
+    O CTP contabiliza as gerações de PDF por unidade da Polícia
+    Científica, tipo de formulário e nome do perito. Essas informações
+    são utilizadas para avaliar a adesão aos aplicativos e orientar
+    melhorias. Para essa finalidade, são registrados apenas o nome
+    do perito, a unidade e o tipo de formulário. Os dados da perícia,
+    as informações das vítimas e o conteúdo do PDF não são enviados
+    nem analisados pelo CTP.
   </p>
 
   <form method="dialog">
