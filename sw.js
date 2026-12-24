@@ -1,10 +1,10 @@
 
 /* ==========================================
    SERVICE WORKER - TRÂNSITO
-   VERSÃO 32
+   VERSÃO 33
    ========================================== */
 
-const CACHE_NAME = 'transito-cache-v32';
+const CACHE_NAME = 'transito-cache-v33';
 
 const urlsToCache = [
   './',
