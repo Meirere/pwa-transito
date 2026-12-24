@@ -1457,7 +1457,66 @@ async function registrarGeracaoPDF(unidade) {
 }
 
 
+// Valida campos dependentes antes de gerar ou contabilizar o PDF.
+function validarConsistenciaFormulario() {
+  const regras = [
+    {
+      principal: 'sulcos',
+      dependente: 'comprimentoSulcos',
+      permitidos: ['Sim']
+    },
+    {
+      principal: 'fragmentos',
+      dependente: 'descricaoFragmentos',
+      permitidos: ['Sim']
+    },
+    {
+      principal: 'limiteSinalizado',
+      dependente: 'limiteVelocidade',
+      permitidos: ['Sim']
+    },
+    {
+      principal: 'marcaPneumatica',
+      dependente: 'comprimentoMarca',
+      permitidos: [
+        'Frenagem',
+        'Aceleração',
+        'Passagem ou impressão',
+        'Marcas de guinada',
+        'Marcas de rototranslação'
+      ]
+    }
+  ];
+
+  for (const regra of regras) {
+    const principal = document.getElementById(regra.principal);
+    const dependente = document.getElementById(regra.dependente);
+
+    if (
+      dependente.value.trim() !== '' &&
+      !regra.permitidos.includes(principal.value)
+    ) {
+      alert(
+        'Inconsistência no preenchimento:\n\n' +
+        obterRotulo(principal) + ': ' +
+        (principal.value || 'Não preenchido') + '.\n' +
+        'O campo "' + obterRotulo(dependente) + '" está preenchido.\n\n' +
+        'Revise a resposta principal ou apague a informação complementar ' +
+        'antes de gerar o PDF. Nenhum dado foi apagado.'
+      );
+
+      principal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      principal.focus();
+      return false;
+    }
+  }
+
+  return true;
+}
+
 async function gerarPDF() {
+  if (!validarConsistenciaFormulario()) return;
+
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
